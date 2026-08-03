@@ -14,20 +14,12 @@ const { ensureDirExists, generateUniqueFileName, sanitizeFileName } = require(".
 
 const router = express.Router();
 
-/**
- * Dedicated multer instance for .mbtiles uploads.
- * Kept local to this module (rather than the generic upload.middleware.js,
- * which is scoped to images/pdf) since MBTiles files need their own
- * destination folder, extension whitelist, and size limit.
- */
 const MBTILES_DIR = path.join(process.cwd(), env.UPLOAD_DIR, "mbtiles");
 ensureDirExists(MBTILES_DIR);
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, MBTILES_DIR),
   filename: (req, file, cb) => {
-    // Original filename is intentionally discarded to avoid collisions -
-    // only used (sanitized) as an input to the unique name generator.
     const safeOriginal = sanitizeFileName(file.originalname);
     cb(null, generateUniqueFileName(safeOriginal));
   },
@@ -49,13 +41,11 @@ const mbtilesUpload = multer({
   },
 });
 
-// All tile routes require authentication (per spec section 12: Security Considerations)
-// Public APIs
 router.get("/", validate(tileValidation.listTilesQuery, "query"), tileController.getAllTiles);
 
 router.get("/:id", validate(tileValidation.tileIdParam, "params"), tileController.getTileById);
 
-router.get("/:id/:z/:x/:y.pbf", validate(tileValidation.tileCoordsParam, "params"), tileController.serveTile);
+router.get("/:id/:z/:x/:y.:format", validate(tileValidation.tileCoordsParam, "params"), tileController.serveTile);
 
 // Protected APIs
 router.post(

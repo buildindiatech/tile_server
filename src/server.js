@@ -1,7 +1,7 @@
-const app = require('./app');
-const env = require('./config/env');
-const connectDB = require('./config/db');
-const logger = require('./utils/logger');
+const app = require("./app");
+const env = require("./config/env");
+const connectDB = require("./config/db");
+const logger = require("./utils/logger");
 
 let server;
 
@@ -19,7 +19,7 @@ startServer();
 const exitHandler = () => {
   if (server) {
     server.close(() => {
-      logger.info('Server closed');
+      logger.info("Server closed");
       process.exit(1);
     });
   } else {
@@ -32,10 +32,10 @@ const unexpectedErrorHandler = (error) => {
   exitHandler();
 };
 
-process.on('uncaughtException', unexpectedErrorHandler);
-process.on('unhandledRejection', unexpectedErrorHandler);
+process.on("uncaughtException", unexpectedErrorHandler);
+process.on("unhandledRejection", unexpectedErrorHandler);
 
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM received');
+process.on("SIGTERM", () => {
+  logger.info("SIGTERM received");
   if (server) server.close();
 });

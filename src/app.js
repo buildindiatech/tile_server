@@ -1,67 +1,80 @@
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const compression = require('compression');
-const cookieParser = require('cookie-parser');
-const morgan = require('morgan');
-const mongoSanitize = require('express-mongo-sanitize');
-const xss = require('xss-clean');
-const path = require('path');
+const express = require("express");
+const helmet = require("helmet");
+const cors = require("cors");
+const compression = require("compression");
+const cookieParser = require("cookie-parser");
+const morgan = require("morgan");
+const mongoSanitize = require("express-mongo-sanitize");
+const xss = require("xss-clean");
+const path = require("path");
 
-const env = require('./config/env');
-const logger = require('./utils/logger');
-const routes = require('./routes');
-const notFound = require('./middlewares/notFound.middleware');
-const { errorConverter, errorHandler } = require('./middlewares/error.middleware');
-const { apiLimiter } = require('./middlewares/rateLimiter.middleware');
+const env = require("./config/env");
+const logger = require("./utils/logger");
+const routes = require("./routes");
+const notFound = require("./middlewares/notFound.middleware");
+const { errorConverter, errorHandler } = require("./middlewares/error.middleware");
 
 const app = express();
 
-// Security headers
 app.use(helmet());
 
-// CORS
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://localhost:3000",
+  "https://tile.thebi.tech",
+  "https://construction.ravplot.com",
+  "https://bi.ravplot.com",
+];
+
 app.use(
   cors({
-    origin: env.CLIENT_URL,
+    origin(origin, callback) {
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.log("Blocked by CORS:", origin);
+
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
-  })
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
 );
 
-// Body parsers
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+app.options("*", cors());
+
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 app.use(cookieParser());
 
-// Data sanitization against NoSQL query injection & XSS
 app.use(mongoSanitize());
 app.use(xss());
 
-// Gzip compression
 app.use(compression());
 
-// Request logging
-if (env.NODE_ENV !== 'test') {
+if (env.NODE_ENV !== "test") {
   app.use(
-    morgan(env.NODE_ENV === 'development' ? 'dev' : 'combined', {
-      stream: { write: (message) => logger.info(message.trim()) },
-    })
+    morgan(env.NODE_ENV === "development" ? "dev" : "combined", {
+      stream: {
+        write: (message) => logger.info(message.trim()),
+      },
+    }),
   );
 }
 
-// Static file serving for uploaded files
 app.use(`/${env.UPLOAD_DIR}`, express.static(path.join(process.cwd(), env.UPLOAD_DIR)));
 
-// Global rate limiter
-app.use('/api', apiLimiter);
+app.use("/api/v1", routes);
 
-// API routes
-app.use('/api/v1', routes);
-
-// 404 handler
 app.use(notFound);
 
-// Error handling (order matters: converter then handler)
 app.use(errorConverter);
 app.use(errorHandler);
 

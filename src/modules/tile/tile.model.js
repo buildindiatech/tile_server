@@ -1,21 +1,21 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const TILE_STATUS = Object.freeze({
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
+  ACTIVE: "ACTIVE",
+  INACTIVE: "INACTIVE",
 });
 
 const tileSchema = new mongoose.Schema(
   {
     projectName: {
       type: String,
-      required: [true, 'Project name is required'],
+      required: [true, "Project name is required"],
       trim: true,
       maxlength: 150,
     },
     tileName: {
       type: String,
-      required: [true, 'Tile name is required'],
+      required: [true, "Tile name is required"],
       trim: true,
       maxlength: 150,
     },
@@ -55,8 +55,8 @@ const tileSchema = new mongoose.Schema(
     },
     format: {
       type: String,
-      enum: ['pbf', 'png', 'jpg', 'jpeg', 'webp'],
-      default: 'pbf',
+      enum: ["pbf", "png", "jpg", "jpeg", "webp"],
+      default: "pbf",
     },
     fileSize: {
       type: Number,
@@ -64,7 +64,7 @@ const tileSchema = new mongoose.Schema(
     },
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
     },
     status: {
@@ -73,13 +73,12 @@ const tileSchema = new mongoose.Schema(
       default: TILE_STATUS.ACTIVE,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-// Supports the `search` query param (project/tile name) efficiently.
-tileSchema.index({ projectName: 'text', tileName: 'text' });
+tileSchema.index({ projectName: "text", tileName: "text" });
 
-tileSchema.set('toJSON', {
+tileSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.filePath;
     delete ret.__v;
@@ -87,7 +86,7 @@ tileSchema.set('toJSON', {
   },
 });
 
-const Tile = mongoose.model('Tile', tileSchema);
+const Tile = mongoose.model("Tile", tileSchema);
 Tile.STATUS = TILE_STATUS;
 
 module.exports = Tile;

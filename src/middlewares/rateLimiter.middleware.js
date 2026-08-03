@@ -1,5 +1,5 @@
-const rateLimit = require('express-rate-limit');
-const env = require('../config/env');
+const rateLimit = require("express-rate-limit");
+const env = require("../config/env");
 
 // General API limiter - applied globally
 const apiLimiter = rateLimit({
@@ -9,7 +9,7 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many requests, please try again later.',
+    message: "Too many requests, please try again later.",
   },
 });
 
@@ -21,7 +21,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many auth attempts, please try again later.',
+    message: "Too many auth attempts, please try again later.",
   },
 });
 

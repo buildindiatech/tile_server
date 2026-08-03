@@ -5,12 +5,8 @@ const { getMBTilesMetadata, validateMBTilesFile, normalizeMetadata, readTile } =
 const tileRepository = require("./tile.repository");
 const Tile = require("./tile.model");
 
-const buildTileUrl = (tileId) => `/api/v1/tiles/${tileId}/{z}/{x}/{y}`;
+const buildTileUrl = (tileId, format) => `/api/v1/tiles/${tileId}/{z}/{x}/{y}.${format}`;
 
-/**
- * Reads + validates an uploaded MBTiles file, extracting metadata.
- * Deletes the file from disk and throws if it's not a valid MBTiles database.
- */
 const readAndValidateMBTiles = async (file) => {
   const isValid = await validateMBTilesFile(file.path);
   if (!isValid) {
@@ -28,9 +24,7 @@ const readAndValidateMBTiles = async (file) => {
 };
 
 const uploadTile = async ({ projectName, tileName }, file, userId) => {
-  if (!file) {
-    throw ApiError.badRequest("An .mbtiles file is required");
-  }
+  if (!file) throw ApiError.badRequest("An .mbtiles file is required");
 
   const meta = await readAndValidateMBTiles(file);
 
@@ -40,7 +34,7 @@ const uploadTile = async ({ projectName, tileName }, file, userId) => {
     originalFileName: file.originalname,
     fileName: file.filename,
     filePath: file.path,
-    tileUrl: "pending", // filled in below once we have the generated _id
+    tileUrl: "pending",
     minZoom: meta.minZoom,
     maxZoom: meta.maxZoom,
     bounds: meta.bounds,
@@ -50,7 +44,7 @@ const uploadTile = async ({ projectName, tileName }, file, userId) => {
     uploadedBy: userId,
   });
 
-  tile.tileUrl = buildTileUrl(tile._id);
+  tile.tileUrl = buildTileUrl(tile._id, tile.format);
   await tile.save();
 
   return tile;
@@ -76,15 +70,14 @@ const getTileById = async (id) => {
   return tile;
 };
 
-/**
- * Update flow:
- *  - Text-only update: patch metadata fields, existing tile metadata preserved.
- *  - With a replacement file: validate new file first, update the DB record,
- *    and only delete the old file once the DB update has succeeded.
- */
 const updateTile = async (id, updates, file) => {
   const tile = await tileRepository.findById(id, { withFilePath: true });
   if (!tile) throw ApiError.notFound("Tile not found");
+
+  const hasBodyUpdates = updates && Object.keys(updates).length > 0;
+  if (!hasBodyUpdates && !file) {
+    throw ApiError.badRequest("No update data provided");
+  }
 
   const changes = { ...updates };
 
@@ -105,6 +98,7 @@ const updateTile = async (id, updates, file) => {
     center: meta.center,
     format: meta.format,
     fileSize: getFileSizeInBytes(file.path),
+    tileUrl: buildTileUrl(id, meta.format),
   });
 
   const updated = await tileRepository.updateById(id, changes);
@@ -123,15 +117,14 @@ const deleteTile = async (id) => {
   return tile;
 };
 
-/**
- * Reads a single z/x/y tile from the underlying MBTiles file for the
- * tile-serving endpoint. Clients never touch the .mbtiles file directly.
- */
-const getTileData = async (id, z, x, y) => {
+const getTileData = async (id, z, x, y, format) => {
   const tile = await tileRepository.findById(id, { withFilePath: true });
   if (!tile) throw ApiError.notFound("Tile not found");
   if (tile.status !== Tile.STATUS.ACTIVE) {
     throw ApiError.notFound("Tile is not available");
+  }
+  if (tile.format !== format) {
+    throw ApiError.badRequest(`Invalid extension: this tile is served as .${tile.format}`);
   }
 
   try {
