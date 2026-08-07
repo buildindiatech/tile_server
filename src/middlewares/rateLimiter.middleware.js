@@ -1,8 +1,9 @@
-const rateLimit = require("express-rate-limit");
-const env = require("../config/env");
+import rateLimit from "express-rate-limit";
+
+import env from "../config/env.js";
 
 // General API limiter - applied globally
-const apiLimiter = rateLimit({
+export const apiLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MIN * 60 * 1000,
   max: env.RATE_LIMIT_MAX_REQUESTS,
   standardHeaders: true,
@@ -14,7 +15,7 @@ const apiLimiter = rateLimit({
 });
 
 // Stricter limiter for sensitive auth routes (login/register)
-const authLimiter = rateLimit({
+export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   standardHeaders: true,
@@ -24,5 +25,3 @@ const authLimiter = rateLimit({
     message: "Too many auth attempts, please try again later.",
   },
 });
-
-module.exports = { apiLimiter, authLimiter };

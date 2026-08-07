@@ -1,14 +1,19 @@
-const ApiError = require("../../utils/ApiError");
-const { getPagination, buildMeta } = require("../../utils/pagination");
-const { deleteFileIfExists, getFileSizeInBytes } = require("../../utils/file.utils");
-const { getMBTilesMetadata, validateMBTilesFile, normalizeMetadata, readTile } = require("../../utils/tile.utils");
-const tileRepository = require("./tile.repository");
-const Tile = require("./tile.model");
+import ApiError from "../../utils/ApiError.js";
+
+import { getPagination, buildMeta } from "../../utils/pagination.js";
+
+import { deleteFileIfExists, getFileSizeInBytes } from "../../utils/file.js";
+
+import { getMBTilesMetadata, validateMBTilesFile, normalizeMetadata, readTile } from "../../utils/mbtiles.js";
+
+import * as tileRepository from "./tile.repository.js";
+import Tile from "./tile.model.js";
 
 const buildTileUrl = (tileId, format) => `/api/v1/tiles/${tileId}/{z}/{x}/{y}.${format}`;
 
 const readAndValidateMBTiles = async (file) => {
   const isValid = await validateMBTilesFile(file.path);
+
   if (!isValid) {
     deleteFileIfExists(file.path);
     throw ApiError.badRequest("Uploaded file is not a valid MBTiles database");
@@ -17,14 +22,16 @@ const readAndValidateMBTiles = async (file) => {
   try {
     const info = await getMBTilesMetadata(file.path);
     return normalizeMetadata(info);
-  } catch (err) {
+  } catch {
     deleteFileIfExists(file.path);
     throw ApiError.badRequest("Unable to read MBTiles metadata");
   }
 };
 
-const uploadTile = async ({ projectName, tileName }, file, userId) => {
-  if (!file) throw ApiError.badRequest("An .mbtiles file is required");
+export const uploadTile = async ({ projectName, tileName }, file, userId) => {
+  if (!file) {
+    throw ApiError.badRequest("An .mbtiles file is required");
+  }
 
   const meta = await readAndValidateMBTiles(file);
 
@@ -45,36 +52,74 @@ const uploadTile = async ({ projectName, tileName }, file, userId) => {
   });
 
   tile.tileUrl = buildTileUrl(tile._id, tile.format);
+
   await tile.save();
 
   return tile;
 };
 
-const getAllTiles = async (query) => {
+export const getAllTiles = async (query) => {
   const { page, limit, skip } = getPagination(query);
+
   const filter = {};
 
-  if (query.status) filter.status = query.status;
-  if (query.search) {
-    filter.$or = [{ projectName: { $regex: query.search, $options: "i" } }, { tileName: { $regex: query.search, $options: "i" } }];
+  if (query.status) {
+    filter.status = query.status;
   }
 
-  const [tiles, total] = await Promise.all([tileRepository.findAll({ filter, skip, limit }), tileRepository.countAll(filter)]);
+  if (query.search) {
+    filter.$or = [
+      {
+        projectName: {
+          $regex: query.search,
+          $options: "i",
+        },
+      },
+      {
+        tileName: {
+          $regex: query.search,
+          $options: "i",
+        },
+      },
+    ];
+  }
 
-  return { tiles, meta: buildMeta(total, page, limit) };
+  const [tiles, total] = await Promise.all([
+    tileRepository.findAll({
+      filter,
+      skip,
+      limit,
+    }),
+    tileRepository.countAll(filter),
+  ]);
+
+  return {
+    tiles,
+    meta: buildMeta(total, page, limit),
+  };
 };
 
-const getTileById = async (id) => {
+export const getTileById = async (id) => {
   const tile = await tileRepository.findById(id);
-  if (!tile) throw ApiError.notFound("Tile not found");
+
+  if (!tile) {
+    throw ApiError.notFound("Tile not found");
+  }
+
   return tile;
 };
 
-const updateTile = async (id, updates, file) => {
-  const tile = await tileRepository.findById(id, { withFilePath: true });
-  if (!tile) throw ApiError.notFound("Tile not found");
+export const updateTile = async (id, updates, file) => {
+  const tile = await tileRepository.findById(id, {
+    withFilePath: true,
+  });
+
+  if (!tile) {
+    throw ApiError.notFound("Tile not found");
+  }
 
   const hasBodyUpdates = updates && Object.keys(updates).length > 0;
+
   if (!hasBodyUpdates && !file) {
     throw ApiError.badRequest("No update data provided");
   }
@@ -86,6 +131,7 @@ const updateTile = async (id, updates, file) => {
   }
 
   const meta = await readAndValidateMBTiles(file);
+
   const oldFilePath = tile.filePath;
 
   Object.assign(changes, {
@@ -102,43 +148,48 @@ const updateTile = async (id, updates, file) => {
   });
 
   const updated = await tileRepository.updateById(id, changes);
+
   deleteFileIfExists(oldFilePath);
 
   return updated;
 };
 
-const deleteTile = async (id) => {
-  const tile = await tileRepository.findById(id, { withFilePath: true });
-  if (!tile) throw ApiError.notFound("Tile not found");
+export const deleteTile = async (id) => {
+  const tile = await tileRepository.findById(id, {
+    withFilePath: true,
+  });
+
+  if (!tile) {
+    throw ApiError.notFound("Tile not found");
+  }
 
   await tileRepository.deleteById(id);
+
   deleteFileIfExists(tile.filePath);
 
   return tile;
 };
 
-const getTileData = async (id, z, x, y, format) => {
-  const tile = await tileRepository.findById(id, { withFilePath: true });
-  if (!tile) throw ApiError.notFound("Tile not found");
+export const getTileData = async (id, z, x, y, format) => {
+  const tile = await tileRepository.findById(id, {
+    withFilePath: true,
+  });
+
+  if (!tile) {
+    throw ApiError.notFound("Tile not found");
+  }
+
   if (tile.status !== Tile.STATUS.ACTIVE) {
     throw ApiError.notFound("Tile is not available");
   }
+
   if (tile.format !== format) {
     throw ApiError.badRequest(`Invalid extension: this tile is served as .${tile.format}`);
   }
 
   try {
     return await readTile(tile.filePath, z, x, y);
-  } catch (err) {
+  } catch {
     throw ApiError.notFound("Requested tile not found");
   }
-};
-
-module.exports = {
-  uploadTile,
-  getAllTiles,
-  getTileById,
-  updateTile,
-  deleteTile,
-  getTileData,
 };

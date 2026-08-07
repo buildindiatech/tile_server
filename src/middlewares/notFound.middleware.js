@@ -1,7 +1,7 @@
-const ApiError = require('../utils/ApiError');
+import ApiError from "../utils/ApiError.js";
 
 const notFound = (req, res, next) => {
   next(ApiError.notFound(`Route not found - ${req.originalUrl}`));
 };
 
-module.exports = notFound;
+export default notFound;

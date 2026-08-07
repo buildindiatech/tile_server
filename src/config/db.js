@@ -1,12 +1,14 @@
-const mongoose = require('mongoose');
-const env = require('./env');
-const logger = require('../utils/logger');
+import mongoose from "mongoose";
 
-mongoose.set('strictQuery', true);
+import env from "./env.js";
+import logger from "../utils/logger.js";
+
+mongoose.set("strictQuery", true);
 
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(env.MONGO_URI);
+
     logger.info(`MongoDB connected: ${conn.connection.host}`);
   } catch (error) {
     logger.error(`MongoDB connection failed: ${error.message}`);
@@ -14,8 +16,8 @@ const connectDB = async () => {
   }
 };
 
-mongoose.connection.on('disconnected', () => {
-  logger.warn('MongoDB disconnected');
+mongoose.connection.on("disconnected", () => {
+  logger.warn("MongoDB disconnected");
 });
 
-module.exports = connectDB;
+export default connectDB;

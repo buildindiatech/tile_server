@@ -1,18 +1,18 @@
-const express = require("express");
-const helmet = require("helmet");
-const cors = require("cors");
-const compression = require("compression");
-const cookieParser = require("cookie-parser");
-const morgan = require("morgan");
-const mongoSanitize = require("express-mongo-sanitize");
-const xss = require("xss-clean");
-const path = require("path");
+import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import compression from "compression";
+import cookieParser from "cookie-parser";
+import morgan from "morgan";
+import mongoSanitize from "express-mongo-sanitize";
+import xss from "xss-clean";
+import path from "node:path";
 
-const env = require("./config/env");
-const logger = require("./utils/logger");
-const routes = require("./routes");
-const notFound = require("./middlewares/notFound.middleware");
-const { errorConverter, errorHandler } = require("./middlewares/error.middleware");
+import env from "./config/env.js";
+import logger from "./utils/logger.js";
+import routes from "./routes/index.js";
+import notFound from "./middlewares/notFound.middleware.js";
+import { errorConverter, errorHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
 
@@ -25,6 +25,7 @@ const allowedOrigins = [
   "https://tile.thebi.tech",
   "https://construction.ravplot.com",
   "https://bi.ravplot.com",
+  "https://tile.ravplot.com",
 ];
 
 app.use(
@@ -78,4 +79,4 @@ app.use(notFound);
 app.use(errorConverter);
 app.use(errorHandler);
 
-module.exports = app;
+export default app;

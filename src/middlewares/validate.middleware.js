@@ -1,13 +1,14 @@
-const ApiError = require('../utils/ApiError');
+import ApiError from "../utils/ApiError.js";
 
 /**
  * Generic Joi schema validator.
- * Usage: router.post('/', validate(authValidation.register), controller.register)
+ * Usage:
+ * router.post("/", validate(authValidation.register), controller.register)
  *
  * @param {Object} schema - Joi object schema (validates req.body by default)
- * @param {'body'|'query'|'params'} source
+ * @param {"body"|"query"|"params"} source
  */
-const validate = (schema, source = 'body') => {
+const validate = (schema, source = "body") => {
   return (req, res, next) => {
     const { error, value } = schema.validate(req[source], {
       abortEarly: false,
@@ -16,10 +17,11 @@ const validate = (schema, source = 'body') => {
 
     if (error) {
       const errors = error.details.map((detail) => ({
-        field: detail.path.join('.'),
-        message: detail.message.replace(/"/g, ''),
+        field: detail.path.join("."),
+        message: detail.message.replace(/"/g, ""),
       }));
-      return next(ApiError.badRequest('Validation failed', errors));
+
+      return next(ApiError.badRequest("Validation failed", errors));
     }
 
     req[source] = value;
@@ -27,4 +29,4 @@ const validate = (schema, source = 'body') => {
   };
 };
 
-module.exports = validate;
+export default validate;

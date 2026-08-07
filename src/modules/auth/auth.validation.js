@@ -1,4 +1,4 @@
-const Joi = require("joi");
+import Joi from "joi";
 
 const passwordRule = Joi.string()
   .min(8)
@@ -6,24 +6,22 @@ const passwordRule = Joi.string()
   .message("Password must contain at least one uppercase letter, one lowercase letter and one number")
   .required();
 
-const register = Joi.object({
+export const register = Joi.object({
   name: Joi.string().trim().max(100).required(),
   email: Joi.string().email().required(),
   password: passwordRule,
 });
 
-const login = Joi.object({
+export const login = Joi.object({
   email: Joi.string().email().required(),
   password: Joi.string().required(),
 });
 
-const refreshToken = Joi.object({
+export const refreshToken = Joi.object({
   refreshToken: Joi.string().required(),
 });
 
-const changePassword = Joi.object({
+export const changePassword = Joi.object({
   currentPassword: Joi.string().required(),
   newPassword: passwordRule,
 });
-
-module.exports = { register, login, refreshToken, changePassword };

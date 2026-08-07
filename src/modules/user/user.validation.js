@@ -1,25 +1,28 @@
-const Joi = require("joi");
-const { ROLE_LIST } = require("../../constants/roles");
+import Joi from "joi";
 
-const updateProfile = Joi.object({
+import { ROLE_LIST } from "../../constants/roles.js";
+
+export const updateProfile = Joi.object({
   name: Joi.string().trim().max(100),
   email: Joi.string().email(),
 });
 
-const updateUserRole = Joi.object({
+export const updateUserRole = Joi.object({
   role: Joi.string()
     .valid(...ROLE_LIST)
     .required(),
 });
 
-const userIdParam = Joi.object({
+export const userIdParam = Joi.object({
   id: Joi.string()
     .regex(/^[0-9a-fA-F]{24}$/)
     .required()
-    .messages({ "string.pattern.base": "Invalid user id" }),
+    .messages({
+      "string.pattern.base": "Invalid user id",
+    }),
 });
 
-const createUser = Joi.object({
+export const createUser = Joi.object({
   name: Joi.string().trim().max(100).required(),
 
   email: Joi.string().email().required(),
@@ -33,5 +36,3 @@ const createUser = Joi.object({
     .valid(...ROLE_LIST)
     .required(),
 });
-
-module.exports = { updateProfile, updateUserRole, userIdParam, createUser };

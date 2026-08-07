@@ -1,36 +1,34 @@
-const jwt = require('jsonwebtoken');
-const env = require('../config/env');
+import jwt from "jsonwebtoken";
+
+import env from "../config/env.js";
 
 /**
  * @param {Object} payload - typically { id, role }
  */
-const generateAccessToken = (payload) => {
+export const generateAccessToken = (payload) => {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
     expiresIn: env.JWT_ACCESS_EXPIRES_IN,
   });
 };
 
-const generateRefreshToken = (payload) => {
+export const generateRefreshToken = (payload) => {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
     expiresIn: env.JWT_REFRESH_EXPIRES_IN,
   });
 };
 
-const verifyAccessToken = (token) => jwt.verify(token, env.JWT_ACCESS_SECRET);
-const verifyRefreshToken = (token) => jwt.verify(token, env.JWT_REFRESH_SECRET);
+export const verifyAccessToken = (token) => jwt.verify(token, env.JWT_ACCESS_SECRET);
 
-const generateAuthTokens = (user) => {
-  const payload = { id: user._id, role: user.role };
+export const verifyRefreshToken = (token) => jwt.verify(token, env.JWT_REFRESH_SECRET);
+
+export const generateAuthTokens = (user) => {
+  const payload = {
+    id: user._id,
+    role: user.role,
+  };
+
   return {
     accessToken: generateAccessToken(payload),
     refreshToken: generateRefreshToken(payload),
   };
-};
-
-module.exports = {
-  generateAccessToken,
-  generateRefreshToken,
-  verifyAccessToken,
-  verifyRefreshToken,
-  generateAuthTokens,
 };

@@ -2,6 +2,7 @@
   "name": "nodejs-express-mongoose-boilerplate",
   "version": "1.0.0",
   "description": "Production-ready modular Node.js + Express + Mongoose boilerplate with Auth, RBAC and File Upload",
+  "type": "module",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

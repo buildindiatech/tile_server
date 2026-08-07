@@ -1,7 +1,7 @@
-const asyncHandler = require('../utils/asyncHandler');
-const ApiError = require('../utils/ApiError');
-const { verifyAccessToken } = require('../utils/generateTokens');
-const User = require('../modules/user/user.model');
+import asyncHandler from "../utils/asyncHandler.js";
+import ApiError from "../utils/ApiError.js";
+import { verifyAccessToken } from "../utils/generateTokens.js";
+import User from "../modules/user/user.model.js";
 
 /**
  * Verifies the JWT access token from the Authorization header (Bearer)
@@ -10,30 +10,31 @@ const User = require('../modules/user/user.model');
 const authenticate = asyncHandler(async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw ApiError.unauthorized('Authentication token missing');
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw ApiError.unauthorized("Authentication token missing");
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.split(" ")[1];
 
   let decoded;
   try {
     decoded = verifyAccessToken(token);
   } catch (err) {
-    throw ApiError.unauthorized('Invalid or expired token');
+    throw ApiError.unauthorized("Invalid or expired token");
   }
 
-  const user = await User.findById(decoded.id).select('-password -refreshToken');
+  const user = await User.findById(decoded.id).select("-password -refreshToken");
+
   if (!user) {
-    throw ApiError.unauthorized('User belonging to this token no longer exists');
+    throw ApiError.unauthorized("User belonging to this token no longer exists");
   }
 
   if (!user.isActive) {
-    throw ApiError.forbidden('Your account has been deactivated');
+    throw ApiError.forbidden("Your account has been deactivated");
   }
 
   req.user = user;
   next();
 });
 
-module.exports = authenticate;
+export default authenticate;

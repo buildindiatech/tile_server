@@ -1,7 +1,7 @@
-const app = require("./app");
-const env = require("./config/env");
-const connectDB = require("./config/db");
-const logger = require("./utils/logger");
+import app from "./app.js";
+import env from "./config/env.js";
+import connectDB from "./config/db.js";
+import logger from "./utils/logger.js";
 
 let server;
 
@@ -37,5 +37,9 @@ process.on("unhandledRejection", unexpectedErrorHandler);
 
 process.on("SIGTERM", () => {
   logger.info("SIGTERM received");
-  if (server) server.close();
+  if (server) {
+    server.close(() => {
+      logger.info("Server closed");
+    });
+  }
 });

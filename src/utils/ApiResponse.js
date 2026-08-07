@@ -1,5 +1,5 @@
 class ApiResponse {
-  constructor(statusCode, data = null, message = 'Success') {
+  constructor(statusCode, data = null, message = "Success") {
     this.success = statusCode < 400;
     this.statusCode = statusCode;
     this.message = message;
@@ -15,4 +15,4 @@ class ApiResponse {
   }
 }
 
-module.exports = ApiResponse;
+export default ApiResponse;
