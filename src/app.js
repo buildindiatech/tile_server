@@ -26,6 +26,7 @@ const allowedOrigins = [
   "https://construction.ravplot.com",
   "https://bi.ravplot.com",
   "https://tile.ravplot.com",
+  "https://test.ravplot.com",
 ];
 
 app.use(
