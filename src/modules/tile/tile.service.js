@@ -4,7 +4,7 @@ import { getPagination, buildMeta } from "../../utils/pagination.js";
 
 import { deleteFileIfExists, getFileSizeInBytes } from "../../utils/file.js";
 
-import { getMBTilesMetadata, validateMBTilesFile, normalizeMetadata, readTile } from "../../utils/mbtiles.js";
+import { getMBTilesMetadata, getCachedMetadata, validateMBTilesFile, normalizeMetadata, readTile, closeMBTiles } from "../../utils/mbtiles.js";
 
 import * as tileRepository from "./tile.repository.js";
 import Tile from "./tile.model.js";
@@ -47,6 +47,7 @@ export const uploadTile = async ({ projectName, tileName }, file, userId) => {
     bounds: meta.bounds,
     center: meta.center,
     format: meta.format,
+    vectorLayers: meta.vectorLayers,
     fileSize: getFileSizeInBytes(file.path),
     uploadedBy: userId,
   });
@@ -143,12 +144,14 @@ export const updateTile = async (id, updates, file) => {
     bounds: meta.bounds,
     center: meta.center,
     format: meta.format,
+    vectorLayers: meta.vectorLayers,
     fileSize: getFileSizeInBytes(file.path),
     tileUrl: buildTileUrl(id, meta.format),
   });
 
   const updated = await tileRepository.updateById(id, changes);
 
+  await closeMBTiles(oldFilePath);
   deleteFileIfExists(oldFilePath);
 
   return updated;
@@ -165,6 +168,7 @@ export const deleteTile = async (id) => {
 
   await tileRepository.deleteById(id);
 
+  await closeMBTiles(tile.filePath);
   deleteFileIfExists(tile.filePath);
 
   return tile;
@@ -187,9 +191,33 @@ export const getTileData = async (id, z, x, y, format) => {
     throw ApiError.badRequest(`Invalid extension: this tile is served as .${tile.format}`);
   }
 
-  try {
-    return await readTile(tile.filePath, z, x, y);
-  } catch {
-    throw ApiError.notFound("Requested tile not found");
+  // Resolves null for tiles missing from the database.
+  return readTile(tile.filePath, z, x, y);
+};
+
+export const getTileJson = async (id, baseUrl) => {
+  const tile = await tileRepository.findById(id, {
+    withFilePath: true,
+  });
+
+  if (!tile) {
+    throw ApiError.notFound("Tile not found");
   }
+
+  // Read from the file so tilesets uploaded before vectorLayers existed still work.
+  const meta = normalizeMetadata(await getCachedMetadata(tile.filePath));
+
+  return {
+    tilejson: "3.0.0",
+    name: tile.tileName,
+    attribution: meta.attribution,
+    scheme: "xyz",
+    format: tile.format,
+    tiles: [`${baseUrl}${tile.tileUrl}`],
+    minzoom: meta.minZoom,
+    maxzoom: meta.maxZoom,
+    ...(meta.bounds.length === 4 && { bounds: meta.bounds }),
+    ...(meta.center.length >= 2 && { center: meta.center }),
+    ...(tile.format === "pbf" && { vector_layers: meta.vectorLayers }),
+  };
 };

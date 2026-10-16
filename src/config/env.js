@@ -6,6 +6,8 @@ const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
   PORT: process.env.PORT || 5000,
   CLIENT_URL: process.env.CLIENT_URL || "*",
+  // Public origin used for absolute tile URLs in TileJSON, e.g. https://tile.thebi.tech
+  PUBLIC_BASE_URL: (process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, ""),
 
   MONGO_URI: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/myapp_db",
 

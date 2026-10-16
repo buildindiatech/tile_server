@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+.env
+.env.*
+.git
+.gitattributes
+.gitignore
+.DS_Store
+uploads
+logs
+*.log
+*.tar
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md

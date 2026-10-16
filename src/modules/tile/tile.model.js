@@ -69,6 +69,12 @@ const tileSchema = new mongoose.Schema(
       default: "pbf",
     },
 
+    // Layer names and fields inside vector (pbf) tiles; use as MapLibre `source-layer`.
+    vectorLayers: {
+      type: [mongoose.Schema.Types.Mixed],
+      default: [],
+    },
+
     fileSize: {
       type: Number,
       required: true,

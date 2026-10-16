@@ -1,0 +1,21 @@
+services:
+  tile-server:
+    build: .
+    image: tile-server:latest
+    platform: linux/amd64
+    container_name: tile-server
+    restart: unless-stopped
+    init: true
+    # Host networking: the app reaches MongoDB on the server's 127.0.0.1
+    # and listens directly on host port 3000 (port mappings don't apply).
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      UPLOAD_DIR: uploads
+      PUBLIC_BASE_URL: https://tile.thebi.tech
+    volumes:
+      # Must be writable by uid 1000 (the container's "node" user).
+      - ./uploads:/app/uploads

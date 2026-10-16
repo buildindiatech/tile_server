@@ -1,5 +1,6 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 import ApiResponse from "../../utils/ApiResponse.js";
+import env from "../../config/env.js";
 
 import * as tileService from "./tile.service.js";
 
@@ -43,7 +44,14 @@ export const deleteTile = asyncHandler(async (req, res) => {
 export const serveTile = asyncHandler(async (req, res) => {
   const { id, z, x, y, format } = req.params;
 
-  const { data, headers } = await tileService.getTileData(id, Number(z), Number(x), Number(y), format);
+  const tile = await tileService.getTileData(id, Number(z), Number(x), Number(y), format);
+
+  // Empty tiles are omitted from sparse tilesets; 204 lets map clients skip them quietly.
+  if (!tile) {
+    return res.status(204).end();
+  }
+
+  const { data, headers } = tile;
 
   if (headers) {
     Object.entries(headers).forEach(([key, value]) => {
@@ -51,5 +59,16 @@ export const serveTile = asyncHandler(async (req, res) => {
     });
   }
 
+  res.setHeader("Cache-Control", "public, max-age=3600");
+
   res.status(200).send(data);
+});
+
+// Returns bare TileJSON (not wrapped in ApiResponse) so map clients can use it as a source `url`.
+export const getTileJson = asyncHandler(async (req, res) => {
+  const baseUrl = env.PUBLIC_BASE_URL || `${req.protocol}://${req.get("host")}`;
+
+  const tileJson = await tileService.getTileJson(req.params.id, baseUrl);
+
+  res.status(200).json(tileJson);
 });

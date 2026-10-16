@@ -56,6 +56,8 @@ router.get("/", validate(tileValidation.listTilesQuery, "query"), tileController
 
 router.get("/:id", validate(tileValidation.tileIdParam, "params"), tileController.getTileById);
 
+router.get("/:id/tilejson.json", validate(tileValidation.tileIdParam, "params"), tileController.getTileJson);
+
 router.get("/:id/:z/:x/:y.:format", validate(tileValidation.tileCoordsParam, "params"), tileController.serveTile);
 
 // Protected APIs
