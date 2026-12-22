@@ -43,6 +43,12 @@ export const uploadAvatar = asyncHandler(async (req, res) => {
   new ApiResponse(200, user, "Avatar uploaded successfully").send(res);
 });
 
+export const updateUserProfile = asyncHandler(async (req, res) => {
+  const user = await userService.updateUserProfile(req.params.id, req.body);
+
+  new ApiResponse(200, user, "User updated successfully").send(res);
+});
+
 export const updateUserRole = asyncHandler(async (req, res) => {
   const user = await userService.updateUserRole(req.params.id, req.body.role);
 

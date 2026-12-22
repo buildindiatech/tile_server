@@ -17,8 +17,10 @@ export const login = Joi.object({
   password: Joi.string().required(),
 });
 
+// The refresh token may come in the body (older clients) or, preferably, from the
+// httpOnly refreshToken cookie set at login (the dashboard cannot read that cookie).
 export const refreshToken = Joi.object({
-  refreshToken: Joi.string().required(),
+  refreshToken: Joi.string(),
 });
 
 export const changePassword = Joi.object({

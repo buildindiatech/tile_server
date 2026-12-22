@@ -6,7 +6,9 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "test": "node --test --test-reporter=spec --test-timeout=120000 test/*.test.js",
+    "orphans:check": "node src/scripts/find-orphans.js"
   },
   "dependencies": {
     "@mapbox/mbtiles": "^0.12.1",
@@ -21,16 +23,20 @@
     "helmet": "^7.1.0",
     "joi": "^17.13.1",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.4.0",
+    "mongoose": "^9.13.6",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
+    "sharp": "^0.35.6",
+    "sqlite3": "^5.1.7",
     "winston": "^3.13.0",
     "xss-clean": "^0.1.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.0"
+    "mongodb-memory-server": "^12.0.0",
+    "nodemon": "^3.1.0",
+    "supertest": "^7.3.2"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.19.0"
   }
 }

@@ -1,5 +1,6 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 import ApiResponse from "../../utils/ApiResponse.js";
+import ApiError from "../../utils/ApiError.js";
 
 import * as authService from "./auth.service.js";
 
@@ -40,7 +41,11 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const refresh = asyncHandler(async (req, res) => {
-  const incomingToken = req.body.refreshToken || req.cookies.refreshToken;
+  const incomingToken = req.body?.refreshToken || req.cookies?.refreshToken;
+
+  if (!incomingToken) {
+    throw ApiError.unauthorized("Refresh token missing");
+  }
 
   const tokens = await authService.refreshAccessToken(incomingToken);
 

@@ -1,0 +1,107 @@
+# Nginx for the Tile Server: dashboard (static SPA) and API/tiles (reverse proxy).
+# Copy to /etc/nginx/conf.d/tile-server.conf (or sites-available), then replace:
+#   dashboard.example.com  dashboard host name     tile.example.com  API and tile host name
+#   /etc/ssl/...           certificate paths (e.g. a Cloudflare Origin Certificate, SSL mode "Full (strict)")
+# Check with "nginx -t", apply with "systemctl reload nginx".
+#
+# The dashboard and the API must be on the same site (e.g. admin.thebi.tech and
+# tile.thebi.tech): the sign-in refresh cookie is SameSite=Strict.
+#
+# deploy.sh switches dashboard releases by repointing the "current" link; Nginx needs
+# no reload for that. "previous" keeps the last release's hashed files reachable, so a
+# browser tab opened before the switch can still load its page chunks.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name dashboard.example.com tile.example.com;
+    return 301 https://$host$request_uri;
+}
+
+# ------------------------------------------------------------------ dashboard
+server {
+    # "listen ... ssl http2" works on every Nginx version (1.25.1+ also accepts "http2 on;").
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name dashboard.example.com;
+
+    ssl_certificate     /etc/ssl/certs/tile-server.pem;
+    ssl_certificate_key /etc/ssl/private/tile-server.key;
+
+    root /var/www/tile-dashboard/current;
+    index index.html;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options DENY always;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Hashed build files never change: cache for a year. Missing ones come from the previous release.
+    location /assets/ {
+        try_files $uri @previous_assets;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    location @previous_assets {
+        root /var/www/tile-dashboard/previous;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # The app shell must always be revalidated, so a new release is picked up at once.
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header X-Frame-Options DENY always;
+    }
+
+    # Release markers and other dotfiles are not public.
+    location ~ /\. {
+        return 404;
+    }
+
+    # SPA routing: every other path is the app (e.g. /tilesets/123, /files?tab=storage).
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# ------------------------------------------------------------------ API and public tiles
+server {
+    # "listen ... ssl http2" works on every Nginx version (1.25.1+ also accepts "http2 on;").
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name tile.example.com;
+
+    ssl_certificate     /etc/ssl/certs/tile-server.pem;
+    ssl_certificate_key /etc/ssl/private/tile-server.key;
+
+    # Must allow the largest upload (MAX_MBTILES_UPLOAD_MB, default 500).
+    client_max_body_size 520m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Appended, not replaced: the app trusts loopback and Cloudflare (TRUST_PROXY) and
+        # takes the client IP from this chain.
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+
+        # Large uploads go straight to the app (it validates them in a staging folder).
+        proxy_request_buffering off;
+        # Large MBTiles downloads stream instead of filling Nginx temp files.
+        proxy_max_temp_file_size 0;
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 600s;
+        proxy_read_timeout 600s;
+
+        # Caching headers come from the app: tiles "public, max-age=3600"; auth, admin,
+        # downloads and errors "no-store". Nginx adds none.
+    }
+}

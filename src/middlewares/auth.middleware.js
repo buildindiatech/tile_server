@@ -37,4 +37,18 @@ const authenticate = asyncHandler(async (req, res, next) => {
   next();
 });
 
+/**
+ * For endpoints that are public but return more to signed-in users (the
+ * dashboard). No Authorization header: continue as an anonymous request.
+ * A header that is present but invalid is still rejected with 401, so an
+ * expired dashboard session is noticed instead of silently seeing public data.
+ */
+export const optionalAuthenticate = (req, res, next) => {
+  if (!req.headers.authorization) {
+    return next();
+  }
+
+  return authenticate(req, res, next);
+};
+
 export default authenticate;

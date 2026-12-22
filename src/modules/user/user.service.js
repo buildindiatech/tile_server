@@ -2,6 +2,7 @@ import User from "./user.model.js";
 
 import ApiError from "../../utils/ApiError.js";
 import { getPagination, buildMeta } from "../../utils/pagination.js";
+import { escapeRegExp } from "../../utils/regex.js";
 
 export const createUser = async (payload) => {
   const existingUser = await User.findOne({
@@ -17,6 +18,8 @@ export const createUser = async (payload) => {
   return user;
 };
 
+const USER_SORTS = Object.freeze({ newest: "-createdAt -_id", oldest: "createdAt _id", name: "name _id" });
+
 export const getAllUsers = async (query) => {
   const { page, limit, skip } = getPagination(query);
 
@@ -26,24 +29,31 @@ export const getAllUsers = async (query) => {
     filter.role = query.role;
   }
 
+  if (query.status) {
+    filter.isActive = query.status === "active";
+  }
+
   if (query.search) {
+    // Escaped: search text is matched literally, never interpreted as a pattern.
+    const pattern = escapeRegExp(query.search);
+
     filter.$or = [
       {
         name: {
-          $regex: query.search,
+          $regex: pattern,
           $options: "i",
         },
       },
       {
         email: {
-          $regex: query.search,
+          $regex: pattern,
           $options: "i",
         },
       },
     ];
   }
 
-  const [users, total] = await Promise.all([User.find(filter).skip(skip).limit(limit).sort("-createdAt"), User.countDocuments(filter)]);
+  const [users, total] = await Promise.all([User.find(filter).skip(skip).limit(limit).sort(USER_SORTS[query.sort] || USER_SORTS.newest), User.countDocuments(filter)]);
 
   return {
     users,
@@ -63,7 +73,29 @@ export const getUserById = async (id) => {
 
 export const updateProfile = async (userId, updates) => {
   const user = await User.findByIdAndUpdate(userId, updates, {
-    new: true,
+    returnDocument: "after",
+    runValidators: true,
+  });
+
+  if (!user) {
+    throw ApiError.notFound("User not found");
+  }
+
+  return user;
+};
+
+/** Admin: change another account's name or email. */
+export const updateUserProfile = async (id, updates) => {
+  if (updates.email) {
+    const existing = await User.findOne({ email: updates.email.toLowerCase(), _id: { $ne: id } });
+
+    if (existing) {
+      throw ApiError.conflict("Email already exists");
+    }
+  }
+
+  const user = await User.findByIdAndUpdate(id, updates, {
+    returnDocument: "after",
     runValidators: true,
   });
 
@@ -81,7 +113,7 @@ export const updateAvatar = async (userId, avatarPath) => {
       avatar: avatarPath,
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     },
   );
@@ -100,7 +132,7 @@ export const updateUserRole = async (id, role) => {
       role,
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     },
   );

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import env from "../config/env.js";
 import ApiError from "../utils/ApiError.js";
 
-const uploadDir = path.join(process.cwd(), env.UPLOAD_DIR);
+const uploadDir = env.UPLOAD_ROOT;
 
 // Ensure upload directory exists
 if (!fs.existsSync(uploadDir)) {
@@ -40,7 +40,7 @@ export const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: env.MAX_FILE_UPLOAD_MB * 1024 * 1024,
+    fileSize: Math.floor(env.MAX_FILE_UPLOAD_MB * 1024 * 1024),
   },
 });
 

@@ -59,10 +59,10 @@ const userSchema = new mongoose.Schema(
   },
 );
 
-// Hash password before save
-userSchema.pre("save", async function hashPassword(next) {
+// Hash password before save. Mongoose 9: async pre middleware has no next() callback.
+userSchema.pre("save", async function hashPassword() {
   if (!this.isModified("password")) {
-    return next();
+    return;
   }
 
   this.password = await bcrypt.hash(this.password, 12);
@@ -70,8 +70,6 @@ userSchema.pre("save", async function hashPassword(next) {
   if (!this.isNew) {
     this.passwordChangedAt = new Date();
   }
-
-  next();
 });
 
 // Instance method: compare candidate password with hashed password

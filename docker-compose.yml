@@ -1,21 +1,44 @@
 services:
   tile-server:
     build: .
-    image: tile-server:latest
+    # Versioned releases (deploy/deploy.sh sets TILE_SERVER_VERSION); plain
+    # "docker compose up -d" uses :latest, which deploy.sh keeps on the deployed version.
+    image: ${TILE_SERVER_IMAGE:-tile-server}:${TILE_SERVER_VERSION:-latest}
     platform: linux/amd64
     container_name: tile-server
     restart: unless-stopped
     init: true
+    # No privilege escalation and no Linux capabilities: the app needs neither.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Longer than SHUTDOWN_TIMEOUT_MS so graceful shutdown can finish before Docker kills the process.
+    stop_grace_period: 30s
     # Host networking: the app reaches MongoDB on the server's 127.0.0.1
     # and listens directly on host port 3000 (port mappings don't apply).
     network_mode: host
     env_file:
       - .env
+    # These override the same keys in .env.
     environment:
       NODE_ENV: production
       PORT: 3000
       UPLOAD_DIR: uploads
       PUBLIC_BASE_URL: https://tile.thebi.tech
+      # Proxies allowed to set X-Forwarded-*: a reverse proxy on this host (loopback)
+      # and Cloudflare's edge ranges. Adjust if the proxy runs elsewhere (README).
+      TRUST_PROXY: loopback,cloudflare
+      # Log to stdout only; Docker rotates it (see "logging" below).
+      LOG_TO_FILE: "false"
+      SHUTDOWN_TIMEOUT_MS: 20000
+    # Bounded container logs: at most 5 x 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     volumes:
-      # Must be writable by uid 1000 (the container's "node" user).
-      - ./uploads:/app/uploads
+      # Persistent MBTiles storage. Must be writable by uid 1000 (the container's "node" user).
+      # TILE_SERVER_UPLOADS_DIR can point elsewhere; the default keeps the existing ./uploads.
+      - ${TILE_SERVER_UPLOADS_DIR:-./uploads}:/app/uploads

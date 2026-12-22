@@ -14,3 +14,7 @@ Dockerfile
 docker-compose.yml
 .dockerignore
 README.md
+test
+coverage
+releases
+deploy
